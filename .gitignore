@@ -49,3 +49,46 @@ terraform.rc
 # CLI config
 .terraformrc
 terraform.rc
+
+# Terraform plans
+*.tfplan
+tfplan
+
+# Allow example vars
+!*.tfvars.example
+
+# Secrets / credentials
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+id_rsa*
+id_ed25519*
+.env
+.env.*
+!.env.example
+secrets.yaml
+secrets.yml
+*.secret.yaml
+*.secret.yml
+credentials*
+.aws/
+.azure/
+.gcp/
+*-sa-key.json
+service-account*.json
+
+# Kubernetes / GitOps
+kubeconfig
+*.kubeconfig
+.kube/
+*-unsealed.yaml
+*.dec.yaml
+*.decrypted.*
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
