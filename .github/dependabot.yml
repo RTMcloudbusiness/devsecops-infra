@@ -1,0 +1,12 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14      # nové vydania až po 2 týždňoch
+  - package-ecosystem: terraform
+    directories: ["/terraform/foundation", "/terraform/platform"]
+    schedule:
+      interval: weekly
