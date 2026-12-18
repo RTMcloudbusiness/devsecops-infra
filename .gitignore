@@ -53,6 +53,7 @@ terraform.rc
 # Terraform plans
 *.tfplan
 tfplan
+!terraform/platform/envs/*.tfvars
 
 # Allow example vars
 !*.tfvars.example
