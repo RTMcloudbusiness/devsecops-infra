@@ -1,0 +1,116 @@
+name: ci
+on:
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets-scan:
+    name: secrets-scan
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: pre-commit hooks
+        run: pipx run pre-commit run --all-files --show-diff-on-failure
+      - name: gitleaks (celá história)
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:<verzia> \
+            git /repo --redact --no-banner
+
+  terraform-checks:
+    name: terraform-checks (${{ matrix.root }})
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        root: [foundation, platform]
+    defaults:
+      run:
+        working-directory: terraform/${{ matrix.root }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "<tvoja verzia>"
+          terraform_wrapper: false
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: config
+          scan-ref: terraform/${{ matrix.root }}
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+
+  plan:
+    name: plan (${{ matrix.root }})
+    needs: [terraform-checks]
+    runs-on: ubuntu-24.04
+    permissions:
+      id-token: write
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - root: foundation
+            key: foundation.tfstate
+            args: ""
+          - root: platform
+            key: platform-dev.tfstate
+            args: "-var-file=envs/dev.tfvars"
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      ARM_CLIENT_ID: ${{ vars.AZURE_PLAN_CLIENT_ID }}
+      TF_VAR_owner: ${{ github.repository_owner }}
+      TF_VAR_budget_email: ${{ secrets.BUDGET_EMAIL }}
+      TF_CLI_ARGS_plan: ${{ matrix.args }}
+      TFSTATE_RG: ${{ vars.TFSTATE_RG }}
+      TFSTATE_SA: ${{ vars.TFSTATE_SA }}
+      TFSTATE_CONTAINER: ${{ vars.TFSTATE_CONTAINER }}
+      STATE_KEY: ${{ matrix.key }}
+    defaults:
+      run:
+        working-directory: terraform/${{ matrix.root }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "<tvoja verzia>"
+          terraform_wrapper: false
+      - name: init
+        run: |
+          terraform init -input=false \
+            -backend-config="resource_group_name=$TFSTATE_RG" \
+            -backend-config="storage_account_name=$TFSTATE_SA" \
+            -backend-config="container_name=$TFSTATE_CONTAINER" \
+            -backend-config="key=$STATE_KEY"
+      - name: plan (read-only, bez zámku)
+        run: terraform plan -input=false -lock=false -no-color -out=tfplan
+      - name: súhrn
+        run: |
+          {
+            echo "### terraform plan: ${{ matrix.root }}"
+            echo '```'
+            terraform show -no-color tfplan
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
