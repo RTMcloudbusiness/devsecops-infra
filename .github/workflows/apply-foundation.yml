@@ -55,3 +55,5 @@ jobs:
           { echo "### terraform plan: foundation"; echo '```'; terraform show -no-color tfplan; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: apply (presne tento plán)
         run: terraform apply -input=false tfplan
+      - name: výstupy
+        run: terraform output >> "$GITHUB_STEP_SUMMARY"
