@@ -16,6 +16,6 @@ terraform {
 
 provider "azurerm" {
   features {}
-  resource_provider_registrations = "none" # providery sme zaregistrovali vedome
+  resource_provider_registrations = "extended" # providery sme zaregistrovali vedome
   # tenant, subscription, klient a OIDC prichádzajú z ARM_* premenných
 }
