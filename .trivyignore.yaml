@@ -3,3 +3,8 @@ misconfigurations:
     paths: ["registry_vault.tf"]
     statement: "Public endpoint prijatý, prístup len cez Entra ID + RBAC, private endpoint viď ADR-0005"
     expired_at: 2027-03-31
+  - id: AZU-0041
+    paths:
+      - "terraform/platform/aks.tf"
+    statement: "api_server_access_profile je v dynamic bloku riadenom restrict_api (default true); rozsahy idú cez sensitive premennú. Trivy to v CI nevyhodnotí."
+    expired_at: 2027-06-01
