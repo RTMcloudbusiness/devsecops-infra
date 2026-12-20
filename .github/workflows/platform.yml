@@ -39,6 +39,10 @@ jobs:
       TFSTATE_CONTAINER: ${{ vars.TFSTATE_CONTAINER }}
       TARGET_ENV: ${{ inputs.env }}
       TARGET_ACTION: ${{ inputs.action }}
+      TF_VAR_cluster_admin_object_id: ${{ vars.CLUSTER_ADMIN_OBJECT_ID }}
+      TF_VAR_api_authorized_cidrs: ${{ secrets.API_AUTHORIZED_CIDRS }}
+      TF_VAR_acr_name: ${{ vars.ACR_NAME }}
+      TF_VAR_foundation_rg: ${{ vars.FOUNDATION_RG }}
     defaults:
       run:
         working-directory: terraform/platform
