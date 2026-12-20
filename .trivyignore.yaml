@@ -1,0 +1,5 @@
+misconfigurations:
+  - id: AZU-0013         # ID z nálezu
+    paths: ["registry_vault.tf"]
+    statement: "Public endpoint prijatý, prístup len cez Entra ID + RBAC, private endpoint viď ADR-0005"
+    expired_at: 2027-03-31
