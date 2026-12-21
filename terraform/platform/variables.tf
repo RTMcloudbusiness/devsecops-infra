@@ -6,6 +6,10 @@ variable "project" {
 variable "location" {
   type    = string
   default = "eastus"
+  validation {
+    condition     = contains(["eastus"], var.location)
+    error_message = "Región je vedomé rozhodnutie. Zmena vyžaduje ADR a úpravu tejto validácie."
+  }
 }
 
 variable "owner" {
@@ -32,12 +36,36 @@ variable "kubernetes_version" {
 
 variable "system_vm_size" {
   type    = string
-  default = "Standard_D2s_v5"
+  default = "Standard_D2ds_v4"
 }
 
 variable "spot_vm_size" {
   type    = string
-  default = "Standard_D2s_v5"
+  default = "Standard_D2ds_v4"
+}
+
+variable "os_disk_type" {
+  type    = string
+  default = "Ephemeral"
+  validation {
+    condition     = contains(["Ephemeral", "Managed"], var.os_disk_type)
+    error_message = "os_disk_type musí byť Ephemeral alebo Managed."
+  }
+}
+
+variable "os_disk_size_gb" {
+  type    = number
+  default = 30
+}
+
+variable "system_max_count" {
+  type    = number
+  default = 1
+}
+
+variable "spot_max_count" {
+  type    = number
+  default = 1
 }
 
 variable "restrict_api" {
