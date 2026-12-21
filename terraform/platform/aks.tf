@@ -39,9 +39,9 @@ resource "azurerm_kubernetes_cluster" "main" {
     vm_size                     = var.system_vm_size
     auto_scaling_enabled        = true
     min_count                   = 1
-    max_count                   = 2
-    os_disk_type                = "Ephemeral"
-    os_disk_size_gb             = 30
+    max_count                   = var.system_max_count
+    os_disk_type                = var.os_disk_type
+    os_disk_size_gb             = var.os_disk_size_gb
     temporary_name_for_rotation = "systmp"
 
     upgrade_settings {
@@ -80,9 +80,10 @@ resource "azurerm_kubernetes_cluster_node_pool" "spot" {
   spot_max_price        = -1
   auto_scaling_enabled  = true
   min_count             = 0
-  max_count             = 2
-  os_disk_type          = "Ephemeral"
-  os_disk_size_gb       = 30
+  max_count             = var.spot_max_count
+  os_disk_type          = var.os_disk_type
+  os_disk_size_gb       = var.os_disk_size_gb
+
 
   node_labels = {
     "kubernetes.azure.com/scalesetpriority" = "spot"
