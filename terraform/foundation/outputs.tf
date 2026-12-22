@@ -17,3 +17,13 @@ output "acr_login_server" {
 output "key_vault_name" {
   value = azurerm_key_vault.main.name
 }
+
+output "gallery_name" {
+  description = "Name of the Azure Compute Gallery"
+  value       = azurerm_shared_image_gallery.main.name
+}
+
+output "image_definition_name" {
+  description = "Name of the hardened Ubuntu image definition"
+  value       = azurerm_shared_image.ubuntu.name
+}
