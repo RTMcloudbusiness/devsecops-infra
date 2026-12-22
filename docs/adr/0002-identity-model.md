@@ -12,3 +12,5 @@ Storage Blob Data Reader (kontajner tfstate).
 - Zložitejšie nastavenie; apply identita má široké práva (vedomý dlh,
   zúžime vopred vytvorenými RG a podmienkami na role).
 - Bez PIM (licencia P2) sa spoliehame na zriedkavé použitie admin účtu.
+## Packer identity
+- GitHub variable: AZURE_PACKER_CLIENT_ID
