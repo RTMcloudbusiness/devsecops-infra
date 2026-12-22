@@ -5,6 +5,8 @@ Automatizácia potrebuje prístup do Azure. Statické kľúče sa dajú ukradnú
 OIDC federácia (GitHub), oddelené identity plan (Reader) a apply
 (Contributor + RBAC Admin) viazané na repo a environment.
 Ľudia: oddelený admin účet, MFA, break-glass účet.
+sp-tf-plan: Reader + AKS Cluster User Role (subscription), 
+Storage Blob Data Reader (kontajner tfstate).
 ## Dôsledky
 + Žiadne tajomstvá na rotovanie, tokeny krátkodobé.
 - Zložitejšie nastavenie; apply identita má široké práva (vedomý dlh,
