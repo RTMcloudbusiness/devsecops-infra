@@ -93,3 +93,5 @@ kubeconfig
 .vscode/
 *.swp
 .DS_Store
+packer/reports/
+packer_cache/

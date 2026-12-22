@@ -9,7 +9,7 @@ CONTAINER="tfstate"
 SUB_ID=$(az account show --query id -o tsv)
 SUFFIX=$(echo -n "$SUB_ID" | sha256sum | cut -c1-8)   # deterministické, skript je opakovateľný
 SA="st${PROJECT}tf${SUFFIX}"                          # 3-24 znakov, malé písmená a čísla
-TAGS="project=${PROJECT} env=shared layer=bootstrap ttl=permanent owner=$(whoami)"
+TAGS=("project=${PROJECT}" "env=shared" "layer=bootstrap" "ttl=permanent" "owner=$(whoami)")
 
 echo ">>> Registrácia providerov (Terraform ich už nebude registrovať sám)"
 for p in Microsoft.Insights Microsoft.Consumption Microsoft.CostManagement \
@@ -18,7 +18,7 @@ for p in Microsoft.Insights Microsoft.Consumption Microsoft.CostManagement \
 done
 
 echo ">>> Resource group"
-az group create -n "$RG" -l "$LOCATION" --tags $TAGS -o none
+az group create -n "$RG" -l "$LOCATION" --tags "${TAGS[@]}" -o none
 
 echo ">>> Storage account"
 az storage account create -n "$SA" -g "$RG" -l "$LOCATION" \
@@ -26,7 +26,7 @@ az storage account create -n "$SA" -g "$RG" -l "$LOCATION" \
   --min-tls-version TLS1_2 --https-only true \
   --allow-blob-public-access false \
   --allow-shared-key-access false \
-  --tags $TAGS -o none
+  --tags "${TAGS[@]}" -o none
 
 az storage account blob-service-properties update -n "$SA" -g "$RG" \
   --enable-versioning true \

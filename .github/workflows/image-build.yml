@@ -1,0 +1,82 @@
+name: image-build
+on:
+  workflow_dispatch:
+    inputs:
+      scan_fail:
+        description: Zlyhať pri HIGH/CRITICAL zraniteľnostiach
+        type: boolean
+        default: false
+      lynis_min:
+        description: Minimálny Lynis hardening index
+        type: number
+        default: 65
+
+permissions: {}
+
+concurrency:
+  group: image-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    environment: azure-image-build
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      AZURE_CLIENT_ID: ${{ vars.AZURE_PACKER_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      BUILD_RG: rg-dsolab-imagebuild
+      IMAGE_VERSION: 1.0.${{ github.run_number }}
+      SCAN_FAIL: ${{ inputs.scan_fail }}
+      LYNIS_MIN: ${{ inputs.lynis_min }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-packer@c3d53c525d422944e50ee27b840746d6522b08de # v3.2.0
+        with:
+          version: "v3.2.0"
+      - name: Azure login (OIDC)
+        run: |
+          TOKEN=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=api://AzureADTokenExchange" | jq -r .value)
+          echo "::add-mask::$TOKEN"
+          az login --service-principal -u "$AZURE_CLIENT_ID" -t "$AZURE_TENANT_ID" \
+            --federated-token "$TOKEN" --allow-no-subscriptions -o none
+          az account set --subscription "$AZURE_SUBSCRIPTION_ID"
+      - run: packer init packer/
+      - run: packer fmt -check -recursive packer/
+      - name: validate
+        run: |
+          packer validate \
+            -var "subscription_id=$AZURE_SUBSCRIPTION_ID" \
+            -var "image_version=$IMAGE_VERSION" packer/
+      - name: build
+        run: |
+          packer build -color=false \
+            -var "subscription_id=$AZURE_SUBSCRIPTION_ID" \
+            -var "image_version=$IMAGE_VERSION" \
+            -var "lynis_min=$LYNIS_MIN" \
+            -var "scan_fail=$SCAN_FAIL" packer/
+      - name: súhrn
+        if: always()
+        run: |
+          [ -f packer/reports/summary.txt ] && { echo '### Image '"$IMAGE_VERSION"; echo '```'; cat packer/reports/summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        if: always()
+        with:
+          name: image-reports-${{ github.run_number }}
+          path: packer/reports/
+          retention-days: 30
+      - name: cleanup build RG (poistka proti sirotám)
+        if: always()
+        run: |
+          for i in 1 2 3; do
+            ids=$(az resource list -g "$BUILD_RG" --query "[].id" -o tsv)
+            [ -z "$ids" ] && break
+            echo "$ids" | xargs -r -n1 az resource delete --ids || true
+          done
+          az resource list -g "$BUILD_RG" -o table
