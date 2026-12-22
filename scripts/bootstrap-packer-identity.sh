@@ -6,7 +6,6 @@ REPO="devsecops-infra"
 ENVNAME="azure-image-build"
 
 SUB_ID=$(az account show --query id -o tsv)
-TENANT_ID=$(az account show --query tenantId -o tsv)
 
 APP_ID=$(az ad app create --display-name "sp-packer-build" --query appId -o tsv)
 az ad sp create --id "$APP_ID" -o none

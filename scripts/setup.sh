@@ -39,7 +39,7 @@ echo "deb [signed-by=/etc/apt/keyrings/trivy.gpg] https://aquasecurity.github.io
 
 # Docker (oficiálny repo)
 sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" \
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" \
   | sudo tee /etc/apt/sources.list.d/docker.list >/dev/null
 
 sudo apt-get update
@@ -52,6 +52,8 @@ sudo apt-mark hold azure-cli terraform packer kubectl helm trivy
 # Rootless Docker (démon nebeží ako root)
 sudo systemctl disable --now docker.service docker.socket
 dockerd-rootless-setuptool.sh install
+# Zámerne v jednoduchých úvodzovkách: $(id -u) sa má expandovať pri prihlásení, nie teraz.
+# shellcheck disable=SC2016
 grep -q DOCKER_HOST ~/.bashrc || \
   echo 'export DOCKER_HOST=unix:///run/user/$(id -u)/docker.sock' >> ~/.bashrc
 

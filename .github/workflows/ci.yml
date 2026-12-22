@@ -58,6 +58,23 @@ jobs:
           severity: HIGH,CRITICAL
           exit-code: "1"
 
+  packer-checks:
+    name: packer-checks
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-packer@c3d53c525d422944e50ee27b840746d6522b08de # v3.2.0
+        with:
+          version: "v3.2.0"
+      - run: packer init packer/
+      - run: packer fmt -check -recursive packer/
+      - run: packer validate -syntax-only packer/
+      - run: shellcheck packer/scripts/*.sh scripts/*.sh
+      
   plan:
     name: plan (${{ matrix.root }})
     needs: [terraform-checks]
@@ -119,3 +136,4 @@ jobs:
             terraform show -no-color tfplan
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+  
