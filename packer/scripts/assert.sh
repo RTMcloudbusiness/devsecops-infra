@@ -4,7 +4,11 @@ fail=0
 check() {  # popis, očakávané, skutočné
   if [ "$2" = "$3" ]; then echo "PASS  $1"; else echo "FAIL  $1 (očakávané '$2', skutočné '$3')"; fail=1; fi
 }
-sshd_val() { sshd -T 2>/dev/null | awk -v k="$1" '$1==k {print $2; exit}'; }
+
+# Na Ubuntu 24.04 vzniká /run/sshd až pri štarte ssh.service (socket activation)
+mkdir -p /run/sshd
+sshd_out=$(sshd -T 2>&1) || { echo "FAIL  sshd -T zlyhal: ${sshd_out}"; fail=1; }
+sshd_val() { printf '%s\n' "$sshd_out" | awk -v k="$1" '$1==k {print $2; exit}'; }
 
 check "sshd permitrootlogin"        no  "$(sshd_val permitrootlogin)"
 check "sshd passwordauthentication" no  "$(sshd_val passwordauthentication)"
@@ -22,4 +26,5 @@ check "auditd pravidlá načítané"    yes "$([ "$(auditctl -l 2>/dev/null | gr
 check "unattended-upgrades enabled" enabled "$(systemctl is-enabled unattended-upgrades 2>/dev/null)"
 check "cramfs zakázaný"             "install /bin/true" "$(modprobe -n -v cramfs 2>/dev/null | tail -n1 | xargs)"
 check "udf NIE je zakázaný"         ""  "$(grep -rl 'install udf' /etc/modprobe.d 2>/dev/null)"
+check "sshd config syntax"          ok "$(sshd -t 2>&1 && echo ok)"
 exit $fail
