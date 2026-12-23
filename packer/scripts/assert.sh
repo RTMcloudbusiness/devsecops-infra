@@ -20,6 +20,6 @@ check "ufw active"                  active "$(ufw status | awk '/^Status:/ {prin
 check "auditd enabled"              enabled "$(systemctl is-enabled auditd 2>/dev/null)"
 check "auditd pravidlá načítané"    yes "$([ "$(auditctl -l 2>/dev/null | grep -vc 'No rules')" -gt 0 ] && echo yes || echo no)"
 check "unattended-upgrades enabled" enabled "$(systemctl is-enabled unattended-upgrades 2>/dev/null)"
-check "cramfs zakázaný"             "install /bin/true" "$(modprobe -n -v cramfs 2>/dev/null)"
+check "cramfs zakázaný"             "install /bin/true" "$(modprobe -n -v cramfs 2>/dev/null | tail -n1 | xargs)"
 check "udf NIE je zakázaný"         ""  "$(grep -rl 'install udf' /etc/modprobe.d 2>/dev/null)"
 exit $fail
