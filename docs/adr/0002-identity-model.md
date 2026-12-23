@@ -14,3 +14,4 @@ Storage Blob Data Reader (kontajner tfstate).
 - Bez PIM (licencia P2) sa spoliehame na zriedkavé použitie admin účtu.
 ## Packer identity
 - GitHub variable: AZURE_PACKER_CLIENT_ID
+- sp-packer-build
