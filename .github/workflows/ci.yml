@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        root: [foundation, platform]
+        root: [foundation, platform, buildhost]
     defaults:
       run:
         working-directory: terraform/${{ matrix.root }}
@@ -92,6 +92,9 @@ jobs:
           - root: platform
             key: platform-dev.tfstate
             args: "-var-file=envs/dev.tfvars"
+          - root: buildhost
+            key: buildhost.tfstate
+            args: "-var-file=envs/dev.tfvars"
     env:
       ARM_USE_OIDC: "true"
       ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
@@ -108,6 +111,7 @@ jobs:
       TF_VAR_api_authorized_cidrs: ${{ secrets.API_AUTHORIZED_CIDRS }}
       TF_VAR_acr_name: ${{ vars.ACR_NAME }}
       TF_VAR_foundation_rg: ${{ vars.FOUNDATION_RG }}
+      TF_VAR_admin_ssh_public_key: ${{ vars.SSH_PUBLIC_KEY }}
     defaults:
       run:
         working-directory: terraform/${{ matrix.root }}
