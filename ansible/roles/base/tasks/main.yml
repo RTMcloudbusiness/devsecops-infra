@@ -1,0 +1,86 @@
+---
+- name: Počkaj na dátový disk (LUN 0)
+  ansible.builtin.wait_for:
+    path: /dev/disk/azure/scsi1/lun0
+    timeout: 120
+
+- name: Vytvor súborový systém na dátovom disku
+  community.general.filesystem:
+    fstype: ext4
+    dev: /dev/disk/azure/scsi1/lun0
+    opts: -L cidata
+
+- name: Pripoj dátový disk podľa labelu
+  ansible.posix.mount:
+    path: /data
+    src: LABEL=cidata
+    fstype: ext4
+    opts: defaults,nodev,nosuid,nofail
+    state: mounted
+
+- name: Koreň dátového disku patrí rootovi
+  ansible.builtin.file:
+    path: /data
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Obmedz veľkosť journald (ochrana OS disku)
+  ansible.builtin.copy:
+    dest: /etc/systemd/journald.conf.d/98-limits.conf
+    content: |
+      [Journal]
+      SystemMaxUse=500M
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart journald
+
+- name: Nastav časové pásmo UTC
+  community.general.timezone:
+    name: UTC
+
+- name: SSH prístup len pre azureuser s bannerom
+  block:
+    - name: Adresár pre privilege separation
+      ansible.builtin.file:
+        path: /run/sshd
+        state: directory
+        mode: "0755"
+
+    - name: Banner
+      ansible.builtin.copy:
+        dest: /etc/issue.net
+        content: "Autorizovany pristup. Aktivita je logovana.\n"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Drop-in s obmedzením používateľov
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/10-access.conf
+        content: |
+          AllowUsers azureuser
+          Banner /etc/issue.net
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart ssh
+
+    - name: Over konfiguráciu sshd
+      ansible.builtin.command: sshd -t
+      changed_when: false
+  rescue:
+    - name: Odstráň drop-in po zlyhaní validácie
+      ansible.builtin.file:
+        path: /etc/ssh/sshd_config.d/10-access.conf
+        state: absent
+    - name: Zastav beh
+      ansible.builtin.fail:
+        msg: "Konfigurácia sshd nebola platná, drop-in odstránený."
+
+- name: Over hardening (rovnaký assert ako v image)
+  ansible.builtin.script: "{{ playbook_dir }}/../packer/scripts/assert.sh"
+  register: hardening_assert
+  changed_when: false
+  failed_when: "'FAIL' in hardening_assert.stdout"

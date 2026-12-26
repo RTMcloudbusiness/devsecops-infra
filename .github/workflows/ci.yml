@@ -57,6 +57,20 @@ jobs:
           scan-ref: terraform/${{ matrix.root }}
           severity: HIGH,CRITICAL
           exit-code: "1"
+  ansible-checks:
+    name: ansible-checks
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: ansible-lint
+        run: |
+          pipx install ansible-core==<verzia>
+          ansible-galaxy collection install -r ansible/requirements.yml
+          pipx run --spec ansible-lint==<verzia> ansible-lint ansible/
 
   packer-checks:
     name: packer-checks
