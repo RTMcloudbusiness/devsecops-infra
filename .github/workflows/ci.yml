@@ -68,9 +68,9 @@ jobs:
           persist-credentials: false
       - name: ansible-lint
         run: |
-          pipx install ansible-core==<verzia>
+          pipx install ansible-core==2.21.7
           ansible-galaxy collection install -r ansible/requirements.yml
-          pipx run --spec ansible-lint==<verzia> ansible-lint ansible/
+          pipx run --spec ansible-lint==26.11.1 ansible-lint ansible/
 
   packer-checks:
     name: packer-checks
