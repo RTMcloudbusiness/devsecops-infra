@@ -1,0 +1,6 @@
+---
+- name: Baseline buildhost VM
+  hosts: buildhost
+  become: true
+  roles:
+    - base
