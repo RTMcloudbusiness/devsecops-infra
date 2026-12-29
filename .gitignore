@@ -96,3 +96,5 @@ kubeconfig
 .DS_Store
 packer/reports/
 packer_cache/
+ansible/.known_hosts
+.ansible/
