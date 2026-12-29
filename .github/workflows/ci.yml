@@ -62,16 +62,20 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+    env:
+      ANSIBLE_LINT_VERSION: "26.11.1"
+      ANSIBLE_PKG_VERSION: "14.0.0"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: ansible-lint
         run: |
-          pipx install ansible-core==2.21.7
-          ansible-galaxy collection install -r ansible/requirements.yml
-          pipx run --spec ansible-lint==26.11.1 ansible-lint ansible/
-
+          pipx install --include-deps "ansible-lint==${ANSIBLE_LINT_VERSION}"
+          pipx inject ansible-lint "ansible==${ANSIBLE_PKG_VERSION}"
+          ansible-galaxy collection list | tee /tmp/collections.txt
+          grep -q "community.general" /tmp/collections.txt || { echo "Kolekcie chýbajú"; exit 1; }
+          ansible-lint ansible/
   packer-checks:
     name: packer-checks
     runs-on: ubuntu-24.04

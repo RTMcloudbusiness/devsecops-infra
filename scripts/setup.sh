@@ -58,8 +58,15 @@ grep -q DOCKER_HOST ~/.bashrc || \
   echo 'export DOCKER_HOST=unix:///run/user/$(id -u)/docker.sock' >> ~/.bashrc
 
 # Python nástroje izolovane cez pipx
-pipx install ansible-core
-pipx install pre-commit
+# Verzie musia sedieť s .github/workflows/ci.yml (job ansible-checks)
+ANSIBLE_PKG_VERSION="14.0.0"
+ANSIBLE_LINT_VERSION="26.11.1"
+
+pipx install --force ansible-core
+pipx inject --force ansible-core "ansible==${ANSIBLE_PKG_VERSION}"
+pipx install --force --include-deps "ansible-lint==${ANSIBLE_LINT_VERSION}"
+pipx inject --force ansible-lint "ansible==${ANSIBLE_PKG_VERSION}"
+pipx install --force pre-commit
 pipx ensurepath
 
 # Záznam verzií pre reprodukovateľnosť

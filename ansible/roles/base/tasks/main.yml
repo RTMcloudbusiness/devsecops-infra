@@ -81,6 +81,6 @@
 
 - name: Over hardening (rovnaký assert ako v image)
   ansible.builtin.script: "{{ playbook_dir }}/../packer/scripts/assert.sh"
-  register: hardening_assert
+  register: base_hardening_assert
   changed_when: false
-  failed_when: "'FAIL' in hardening_assert.stdout"
+  failed_when: "'FAIL' in base_hardening_assert.stdout"

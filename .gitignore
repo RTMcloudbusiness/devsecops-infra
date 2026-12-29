@@ -97,3 +97,4 @@ kubeconfig
 packer/reports/
 packer_cache/
 ansible/.known_hosts
+.ansible/
