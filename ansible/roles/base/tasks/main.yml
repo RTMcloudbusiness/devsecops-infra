@@ -10,6 +10,14 @@
     dev: /dev/disk/azure/scsi1/lun0
     opts: -L cidata
 
+- name: Vytvor mount point /data
+  ansible.builtin.file:
+    path: /data
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
 - name: Pripoj dátový disk podľa labelu
   ansible.posix.mount:
     path: /data
@@ -21,6 +29,7 @@
 - name: Koreň dátového disku patrí rootovi
   ansible.builtin.file:
     path: /data
+    state: directory
     owner: root
     group: root
     mode: "0755"
