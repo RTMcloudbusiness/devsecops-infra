@@ -63,3 +63,12 @@ variable "encryption_at_host" {
   type    = bool
   default = true
 }
+
+variable "key_vault_name" {
+  type = string
+}
+
+variable "foundation_rg" {
+  type    = string
+  default = "rg-dsolab-foundation"
+}

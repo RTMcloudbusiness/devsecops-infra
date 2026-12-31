@@ -130,6 +130,7 @@ jobs:
       TF_VAR_acr_name: ${{ vars.ACR_NAME }}
       TF_VAR_foundation_rg: ${{ vars.FOUNDATION_RG }}
       TF_VAR_admin_ssh_public_key: ${{ vars.SSH_PUBLIC_KEY }}
+      TF_VAR_key_vault_name: ${{ vars.KEY_VAULT_NAME }}
     defaults:
       run:
         working-directory: terraform/${{ matrix.root }}
