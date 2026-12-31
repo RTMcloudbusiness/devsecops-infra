@@ -66,3 +66,15 @@ resource "azurerm_virtual_machine_data_disk_attachment" "data" {
   lun                = 0
   caching            = "ReadWrite"
 }
+
+data "azurerm_key_vault" "main" {
+  name                = var.key_vault_name
+  resource_group_name = var.foundation_rg
+}
+
+resource "azurerm_role_assignment" "vm_kv_secrets_user" {
+  scope                            = data.azurerm_key_vault.main.id
+  role_definition_name             = "Key Vault Secrets User"
+  principal_id                     = azurerm_linux_virtual_machine.buildhost.identity[0].principal_id
+  skip_service_principal_aad_check = true
+}

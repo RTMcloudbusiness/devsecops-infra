@@ -56,6 +56,30 @@ resource "azurerm_network_security_group" "vm" {
     destination_address_prefix = "*"
   }
 
+  security_rule {
+    name                       = "AllowBastionJenkins"
+    priority                   = 110
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_range     = "8080"
+    source_address_prefix      = "10.20.0.64/26"
+    destination_address_prefix = "*"
+  }
+
+  security_rule {
+    name                       = "AllowBastionSonarQube"
+    priority                   = 120
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_range     = "9000"
+    source_address_prefix      = "10.20.0.64/26"
+    destination_address_prefix = "*"
+  }
+
   # Prebíja predvolené pravidlo AllowVnetInBound
   security_rule {
     name                       = "DenyAllInbound"

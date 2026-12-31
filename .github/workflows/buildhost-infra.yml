@@ -38,6 +38,8 @@ jobs:
       TFSTATE_SA: ${{ vars.TFSTATE_SA }}
       TFSTATE_CONTAINER: ${{ vars.TFSTATE_CONTAINER }}
       TARGET_ACTION: ${{ inputs.action }}
+      TF_VAR_key_vault_name: ${{ vars.KEY_VAULT_NAME }}
+      TF_VAR_foundation_rg: ${{ vars.FOUNDATION_RG }}
     defaults:
       run:
         working-directory: terraform/buildhost
