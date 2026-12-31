@@ -15,3 +15,5 @@ Storage Blob Data Reader (kontajner tfstate).
 ## Packer identity
 - GitHub variable: AZURE_PACKER_CLIENT_ID
 - sp-packer-build
+## VM vm-dsolab-buildhost 
+- system-assigned managed identity, zatiaľ bez rolí
