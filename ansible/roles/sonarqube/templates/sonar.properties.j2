@@ -1,0 +1,8 @@
+sonar.jdbc.url=jdbc:postgresql://127.0.0.1/{{ sonarqube_db_name }}
+sonar.jdbc.username={{ sonarqube_db_user }}
+sonar.jdbc.password={{ sonarqube_db_password_raw.content | b64decode | trim }}
+sonar.web.host=0.0.0.0
+sonar.web.port=9000
+sonar.path.data={{ sonarqube_root }}/data
+sonar.path.temp={{ sonarqube_root }}/temp
+sonar.path.logs={{ sonarqube_root }}/logs

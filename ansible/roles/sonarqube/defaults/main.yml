@@ -1,0 +1,9 @@
+---
+sonarqube_version: 26.12.0.136340
+sonarqube_sha256: a434efb0be39926f8a50d0c06180e9746eb532f48a3e1077434ed0564b8a92ce
+sonarqube_url: "https://binaries.sonarsource.com/Distribution/sonarqube/sonarqube-{{ sonarqube_version }}.zip"
+sonarqube_root: /data/sonarqube
+sonarqube_db_name: sonarqube
+sonarqube_db_user: sonarqube
+sonarqube_db_password_file: /data/sonarqube/.dbpass
+sonarqube_allowed_cidr: 10.20.0.64/26

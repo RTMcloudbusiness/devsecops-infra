@@ -1,0 +1,9 @@
+---
+- name: Reload systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: Restart sonarqube
+  ansible.builtin.systemd:
+    name: sonarqube
+    state: restarted

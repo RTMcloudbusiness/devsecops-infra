@@ -20,6 +20,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: žiadne zástupné hodnoty
+        run: ./scripts/check-placeholders.sh
       - name: pre-commit hooks
         run: pipx run pre-commit run --all-files --show-diff-on-failure
       - name: gitleaks (celá história)

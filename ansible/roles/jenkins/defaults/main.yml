@@ -1,0 +1,6 @@
+---
+jenkins_version: 2.580.3
+jenkins_home: /data/jenkins
+jenkins_heap: 1g
+jenkins_key_fingerprint: 5E386EADB55F01504CAE8BCF7198F4B714ABFC68
+jenkins_allowed_cidr: 10.20.0.64/26
