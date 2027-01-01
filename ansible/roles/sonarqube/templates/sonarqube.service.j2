@@ -1,0 +1,21 @@
+[Unit]
+Description=SonarQube
+After=network.target postgresql.service
+Requires=postgresql.service
+RequiresMountsFor=/data
+
+[Service]
+Type=simple
+User=sonarqube
+Group=sonarqube
+ExecStart=/opt/sonarqube/bin/linux-x86-64/sonar.sh console
+LimitNOFILE=131072
+LimitNPROC=8192
+Restart=on-failure
+TimeoutStartSec=300
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

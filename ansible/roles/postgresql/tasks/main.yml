@@ -1,0 +1,70 @@
+---
+- name: Nainštaluj postgresql-common
+  ansible.builtin.apt:
+    name: postgresql-common
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Adresár pre dáta PostgreSQL na dátovom disku
+  ansible.builtin.file:
+    path: /data/postgresql
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Nový klaster vznikne na dátovom disku
+  ansible.builtin.lineinfile:
+    path: /etc/postgresql-common/createcluster.conf
+    regexp: '^#?data_directory'
+    line: "data_directory = '/data/postgresql/%v/%c'"
+    mode: "0644"
+
+- name: Nainštaluj PostgreSQL
+  ansible.builtin.apt:
+    name: postgresql
+    state: present
+
+- name: Drop-in, aby PostgreSQL čakal na pripojenie /data
+  ansible.builtin.file:
+    path: /etc/systemd/system/postgresql@.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Závislosť PostgreSQL na /data
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/postgresql@.service.d/mounts.conf
+    content: |
+      [Unit]
+      RequiresMountsFor=/data
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+
+- name: Povoľ a spusti PostgreSQL
+  ansible.builtin.systemd:
+    name: postgresql
+    state: started
+    enabled: true
+
+- name: Zisti klastre
+  ansible.builtin.command: pg_lsclusters --no-header
+  register: postgresql_clusters
+  changed_when: false
+
+- name: Zisti, na čom počúva PostgreSQL
+  ansible.builtin.command: ss -H -tln
+  register: postgresql_listen
+  changed_when: false
+
+- name: Over umiestnenie dát a že PostgreSQL počúva len lokálne
+  ansible.builtin.assert:
+    that:
+      - "'/data/postgresql/' in postgresql_clusters.stdout"
+      - "'0.0.0.0:5432' not in postgresql_listen.stdout"
+      - "'[::]:5432' not in postgresql_listen.stdout"
+    fail_msg: "PostgreSQL nie je na /data alebo počúva na všetkých rozhraniach."

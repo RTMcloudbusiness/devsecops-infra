@@ -1,0 +1,8 @@
+title = "dsolab gitleaks"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Verejný odtlačok GPG kľúča repozitára Jenkins (nie je tajomstvo)"
+stopwords = ["5e386eadb55f01504cae8bcf7198f4b714abfc68"]

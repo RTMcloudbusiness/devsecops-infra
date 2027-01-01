@@ -1,0 +1,173 @@
+---
+- name: Over, že sú nastavené verzia a kontrolný súčet
+  ansible.builtin.assert:
+    that:
+      - sonarqube_version != 'CHANGE_ME'
+      - sonarqube_sha256 != 'CHANGE_ME'
+    fail_msg: "Nastav sonarqube_version a sonarqube_sha256 v roles/sonarqube/defaults/main.yml"
+
+- name: Balíky pre SonarQube
+  ansible.builtin.apt:
+    name:
+      - openjdk-21-jre-headless
+      - unzip
+      - acl
+      - python3-psycopg2
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Kernel parametre pre Elasticsearch
+  ansible.posix.sysctl:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    sysctl_file: /etc/sysctl.d/99-sonarqube.conf
+    state: present
+    reload: true
+  loop:
+    - name: vm.max_map_count
+      value: "524288"
+    - name: fs.file-max
+      value: "131072"
+
+- name: Skupina sonarqube
+  ansible.builtin.group:
+    name: sonarqube
+    system: true
+
+- name: Používateľ sonarqube
+  ansible.builtin.user:
+    name: sonarqube
+    group: sonarqube
+    system: true
+    home: "{{ sonarqube_root }}"
+    create_home: false
+    shell: /usr/sbin/nologin
+
+- name: Koreň dát SonarQube (vlastní root, citlivý súbor s heslom)
+  ansible.builtin.file:
+    path: "{{ sonarqube_root }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Pracovné adresáre SonarQube
+  ansible.builtin.file:
+    path: "{{ sonarqube_root }}/{{ item }}"
+    state: directory
+    owner: sonarqube
+    group: sonarqube
+    mode: "0750"
+  loop:
+    - data
+    - temp
+    - logs
+
+- name: Vygeneruj heslo databázy (raz, ostane na VM)
+  ansible.builtin.shell: |
+    set -o pipefail
+    umask 077
+    openssl rand -base64 24 | tr -d '/+=\n' > {{ sonarqube_db_password_file }}
+  args:
+    creates: "{{ sonarqube_db_password_file }}"
+    executable: /bin/bash
+  no_log: true
+
+- name: Načítaj heslo databázy
+  ansible.builtin.slurp:
+    src: "{{ sonarqube_db_password_file }}"
+  register: sonarqube_db_password_raw
+  no_log: true
+
+- name: Používateľ databázy
+  community.postgresql.postgresql_user:
+    name: "{{ sonarqube_db_user }}"
+    password: "{{ sonarqube_db_password_raw.content | b64decode | trim }}"
+  become: true
+  become_user: postgres
+  no_log: true
+
+- name: Databáza SonarQube
+  community.postgresql.postgresql_db:
+    name: "{{ sonarqube_db_name }}"
+    owner: "{{ sonarqube_db_user }}"
+    encoding: UTF8
+  become: true
+  become_user: postgres
+
+- name: Stiahni SonarQube s overením SHA-256
+  ansible.builtin.get_url:
+    url: "{{ sonarqube_url }}"
+    dest: "/tmp/sonarqube-{{ sonarqube_version }}.zip"
+    checksum: "sha256:{{ sonarqube_sha256 }}"
+    mode: "0644"
+
+- name: Rozbaľ SonarQube
+  ansible.builtin.unarchive:
+    src: "/tmp/sonarqube-{{ sonarqube_version }}.zip"
+    dest: /opt
+    remote_src: true
+    creates: "/opt/sonarqube-{{ sonarqube_version }}"
+    owner: root
+    group: root
+
+- name: Symlink na aktuálnu verziu
+  ansible.builtin.file:
+    src: "/opt/sonarqube-{{ sonarqube_version }}"
+    dest: /opt/sonarqube
+    state: link
+
+- name: Adresár extensions zapisuje len sonarqube
+  ansible.builtin.file:
+    path: "/opt/sonarqube-{{ sonarqube_version }}/extensions"
+    state: directory
+    owner: sonarqube
+    group: sonarqube
+    recurse: true
+
+- name: Konfigurácia SonarQube
+  ansible.builtin.template:
+    src: sonar.properties.j2
+    dest: "/opt/sonarqube-{{ sonarqube_version }}/conf/sonar.properties"
+    owner: root
+    group: sonarqube
+    mode: "0640"
+  diff: false
+  no_log: true
+  notify: Restart sonarqube
+
+- name: Systemd jednotka SonarQube
+  ansible.builtin.template:
+    src: sonarqube.service.j2
+    dest: /etc/systemd/system/sonarqube.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Reload systemd
+    - Restart sonarqube
+
+- name: Firewall povoľ port 9000 len z Bastion subnetu
+  community.general.ufw:
+    rule: allow
+    port: "9000"
+    proto: tcp
+    from_ip: "{{ sonarqube_allowed_cidr }}"
+
+- name: Povoľ a spusti SonarQube
+  ansible.builtin.systemd:
+    name: sonarqube
+    state: started
+    enabled: true
+    daemon_reload: true
+
+- name: Počkaj, kým je SonarQube UP
+  ansible.builtin.uri:
+    url: http://127.0.0.1:9000/api/system/status
+    return_content: true
+  register: sonarqube_status
+  until: "'\"status\":\"UP\"' in sonarqube_status.content"
+  retries: 30
+  delay: 10
+  changed_when: false

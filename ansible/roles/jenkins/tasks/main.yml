@@ -1,0 +1,120 @@
+---
+- name: Over, že je nastavená verzia Jenkinsa
+  ansible.builtin.assert:
+    that:
+      - jenkins_version != 2.580.3
+    fail_msg: "Nastav jenkins_version v roles/jenkins/defaults/main.yml"
+
+- name: Java a fontconfig
+  ansible.builtin.apt:
+    name:
+      - openjdk-21-jre-headless
+      - fontconfig
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Skupina jenkins
+  ansible.builtin.group:
+    name: jenkins
+    system: true
+
+- name: Používateľ jenkins (domov na dátovom disku)
+  ansible.builtin.user:
+    name: jenkins
+    group: jenkins
+    system: true
+    home: "{{ jenkins_home }}"
+    create_home: false
+    shell: /usr/sbin/nologin
+
+- name: Adresár JENKINS_HOME
+  ansible.builtin.file:
+    path: "{{ jenkins_home }}"
+    state: directory
+    owner: jenkins
+    group: jenkins
+    mode: "0750"
+
+- name: Stiahni podpisový kľúč repozitára
+  ansible.builtin.get_url:
+    url: https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key
+    dest: /etc/apt/keyrings/jenkins-keyring.asc
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Over odtlačok kľúča
+  ansible.builtin.command: gpg --show-keys --with-colons /etc/apt/keyrings/jenkins-keyring.asc
+  register: jenkins_key_info
+  changed_when: false
+  failed_when: jenkins_key_fingerprint not in jenkins_key_info.stdout
+
+- name: Jenkins apt repozitár
+  ansible.builtin.apt_repository:
+    repo: "deb [signed-by=/etc/apt/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian-stable binary/"
+    filename: jenkins
+    state: present
+
+- name: Adresár pre systemd drop-in
+  ansible.builtin.file:
+    path: /etc/systemd/system/jenkins.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Drop-in (JENKINS_HOME na dátovom disku)
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/jenkins.service.d/override.conf
+    content: |
+      [Unit]
+      RequiresMountsFor=/data
+
+      [Service]
+      Environment="JENKINS_HOME={{ jenkins_home }}"
+      Environment="JAVA_OPTS=-Djava.awt.headless=true -Xms512m -Xmx{{ jenkins_heap }}"
+      WorkingDirectory={{ jenkins_home }}
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Reload systemd
+    - Restart jenkins
+
+- name: Nainštaluj pripnutú verziu Jenkinsa
+  ansible.builtin.apt:
+    name: "jenkins={{ jenkins_version }}"
+    state: present
+    update_cache: true
+
+- name: Zamkni verziu Jenkinsa (aktualizácia len vedome)
+  ansible.builtin.dpkg_selections:
+    name: jenkins
+    selection: hold
+
+- name: Firewall povoľ port 8080 len z Bastion subnetu
+  community.general.ufw:
+    rule: allow
+    port: "8080"
+    proto: tcp
+    from_ip: "{{ jenkins_allowed_cidr }}"
+
+- name: Povoľ a spusti Jenkins
+  ansible.builtin.systemd:
+    name: jenkins
+    state: started
+    enabled: true
+    daemon_reload: true
+
+- name: Počkaj na prihlasovaciu stránku Jenkinsa
+  ansible.builtin.uri:
+    url: http://127.0.0.1:8080/login
+    status_code:
+      - 200
+      - 403
+  register: jenkins_login
+  until: jenkins_login.status in [200, 403]
+  retries: 30
+  delay: 10
+  changed_when: false
